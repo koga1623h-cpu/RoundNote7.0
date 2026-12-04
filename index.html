@@ -1276,6 +1276,7 @@ input[type=file]{display:none;}
 .qr-foot button{width:100%;padding:13px;font-size:14px;}
 .qr-foot p{font-size:11px;color:#c3cee6;text-align:center;margin-top:8px;line-height:1.6;}
 #qrInfo{font-family:'DM Mono',monospace;opacity:.7;}
+.app-version{text-align:center;font-size:11px;color:var(--text-sub,#8a8f98);letter-spacing:.05em;padding:18px 0 8px;user-select:text;-webkit-user-select:text;}
 </style>
 </head>
 <body>
@@ -1733,6 +1734,7 @@ input[type=file]{display:none;}
     <p style="font-size:12px;color:var(--text);margin-bottom:10px;font-weight:500">すべての記録を削除します。元に戻せません。</p>
     <button class="btn btn-danger" onclick="clearAll()">全データを削除</button>
   </div>
+  <div class="app-version">RoundNote v2026.12.04b</div>
 </div>
 
 <!-- 履歴ピッカーモーダル -->
@@ -4377,7 +4379,7 @@ function exportReportXLSX(){
   const bedMerges = [`A${bedTot}:F${bedTot}`];
   const widthsB = [5,26,7,8,9,22,7,18];
 
-  // ── 病棟サマリー（病棟×型番 クロス表・台数のみ） ──
+  // ── 病棟サマリー（型番×病棟 クロス表・台数のみ） ──
   const wardOf  = r => (r.ward||'').trim()  || '（病棟未記入）';
   const modelOf = r => (r.model||'').trim() || '型番不明';
   const wardNames = [...new Set(recs.map(wardOf))].sort((a,b)=>a.localeCompare(b,'ja',{numeric:true}));
@@ -4396,27 +4398,27 @@ function exportReportXLSX(){
   const cross = {};
   recs.forEach(r=>{ const k = wardOf(r)+'\u0001'+modelOf(r); cross[k]=(cross[k]||0)+1; });
   const wsRows = [];
-  // 縦=病棟、横=型番（型番は最古年式順）。0は空欄、右端と最下段に合計
-  wsRows.push([ txt(`病棟×型番 台数一覧（${hosp}様）`,1) ]);
+  // 縦=型番（最古年式順）、横=病棟。0は空欄、右端と最下段に合計
+  wsRows.push([ txt(`型番×病棟 台数一覧（${hosp}様）`,1) ]);
   wsRows.push([]);
-  wsRows.push([ txt('病棟＼型番',2), ...modelNames.map(m=>txt(m,2)), txt('合計',2) ]);
-  wardNames.forEach(wd=>{
+  wsRows.push([ txt('型番＼病棟',2), ...wardNames.map(w=>txt(w,2)), txt('合計',2) ]);
+  modelNames.forEach(m=>{
     let sum=0;
-    const cells = modelNames.map(m=>{
+    const cells = wardNames.map(wd=>{
       const n = cross[wd+'\u0001'+m]||0; sum+=n;
       return n ? num(n,3) : txt('',3);
     });
-    wsRows.push([ txt(wd,11), ...cells, num(sum,10) ]);
+    wsRows.push([ txt(m,11), ...cells, num(sum,10) ]);
   });
   {
     let grand=0;
-    const totCells = modelNames.map(m=>{
-      const n = wardNames.reduce((s,wd)=>s+(cross[wd+'\u0001'+m]||0),0); grand+=n;
+    const totCells = wardNames.map(wd=>{
+      const n = modelNames.reduce((s,m)=>s+(cross[wd+'\u0001'+m]||0),0); grand+=n;
       return num(n,10);
     });
     wsRows.push([ txt('合計',2), ...totCells, num(grand,2) ]);
   }
-  const widthsWS = [14, ...modelNames.map(m=>Math.max(10, Math.min(24, m.length*2+4))), 8];
+  const widthsWS = [Math.max(14, Math.min(28, Math.max(0,...modelNames.map(m=>m.length))*2+4)), ...wardNames.map(w=>Math.max(9, Math.min(20, w.length*2+4))), 8];
 
   // ── 病棟別一覧（全ベッド・病棟列を縦結合） ──
   const CASTER_SHORT = {HR:'頭右', HL:'頭左', FR:'足右', FL:'足左'};
