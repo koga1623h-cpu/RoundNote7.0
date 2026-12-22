@@ -1338,7 +1338,7 @@ input[type=file]{display:none;}
       <div>
         <div class="qr-lbl-row">
           <label>ベッドNo <span class="required">*</span></label>
-          <button type="button" class="qr-btn" onclick="openQrScan('bed')" aria-label="QRを読み取ってベッドNoに入力"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM21 14v.01M21 21v.01M17 21v.01M21 17.5v.01"/></svg>QR</button>
+          <button type="button" class="qr-btn" onclick="openQrScan('bed')" aria-label="QRを読み取って入力"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM21 14v.01M21 21v.01M17 21v.01M21 17.5v.01"/></svg>QR</button>
         </div>
         <input type="text" id="inp-bed">
       </div>
@@ -1357,7 +1357,10 @@ input[type=file]{display:none;}
       </div>
     </div>
     <div class="form-row">
-      <label>床番上段</label>
+      <div class="qr-lbl-row">
+        <label>床番上段</label>
+        <button type="button" class="qr-btn" onclick="openQrScan('label')" aria-label="メーカーラベルのQRを読み取って型番・年式・床番に入力"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM21 14v.01M21 21v.01M17 21v.01M21 17.5v.01"/></svg>QR</button>
+      </div>
       <div class="hist-wrap">
         <input type="text" id="inp-floor1" class="hist-input">
         <button class="hist-btn" onclick="openHistPicker('inp-floor1','floor1')" type="button">▾</button>
@@ -1369,6 +1372,7 @@ input[type=file]{display:none;}
         <input type="text" id="inp-floor2" class="hist-input">
         <button class="hist-btn" onclick="openHistPicker('inp-floor2','floor2')" type="button">▾</button>
       </div>
+      <div id="floor2Note" style="display:none;font-size:11px;color:var(--warn);font-weight:700;margin-top:4px">7桁目がラベルと合っているか確認してください</div>
     </div>
     <div class="form-row">
       <label>マットレス</label>
@@ -1512,8 +1516,8 @@ input[type=file]{display:none;}
   </div>
 
   <div class="card">
-    <div class="card-title"><svg class="ct-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>写真（最大3枚）</div>
-    <div class="photo-count" id="photoCount">0 / 3 枚</div>
+    <div class="card-title"><svg class="ct-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>写真（最大5枚）</div>
+    <div class="photo-count" id="photoCount">0 / 5 枚</div>
     <div class="photo-wrap" id="photoWrap">
       <div class="photo-add" onclick="document.getElementById('photoInput').click()">
         <span class="photo-add-icon">＋</span>
@@ -1734,7 +1738,7 @@ input[type=file]{display:none;}
     <p style="font-size:12px;color:var(--text);margin-bottom:10px;font-weight:500">すべての記録を削除します。元に戻せません。</p>
     <button class="btn btn-danger" onclick="clearAll()">全データを削除</button>
   </div>
-  <div class="app-version">RoundNote v2026.12.04b</div>
+  <div class="app-version">RoundNote v2026.12.23d</div>
 </div>
 
 <!-- 履歴ピッカーモーダル -->
@@ -1821,7 +1825,7 @@ input[type=file]{display:none;}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
       写真を撮って読む
     </button>
-    <p>近づけすぎるとピントが合いません。15〜20cmほど離してください。<br>読めたら自動で閉じて、<span id="qrHint">ベッドNo</span>に入ります</p>
+    <p>近づけすぎるとピントが合いません。15〜20cmほど離してください。<br>BDラベルは<span id="qrHint">ベッドNo</span>、メーカーラベルは型番・床番・年式に入ります</p>
     <p id="qrInfo"></p>
   </div>
   <input type="file" id="qrPhotoInput" accept="image/*" capture="environment" onchange="handleQrPhoto(event)">
@@ -1862,7 +1866,7 @@ function normSev(obj){
   return o;
 }
 
-const MAX_PHOTOS    = 3;
+const MAX_PHOTOS    = 5;
 const STORAGE_LIMIT = 4 * 1024 * 1024;  // 4MB (安全マージン)
 const PHOTO_WIDTH   = 800;
 const PHOTO_QUALITY = 0.6;
@@ -2228,7 +2232,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
     if(ms) ms.addEventListener('change', handleModelSelectChange);
   }
   // 床番上段→年式の自動反映
-  // 末尾「数字4桁＋英字(A-H,J-M ※Iは不使用)」: 下2桁=年（26以下→20xx／27以上→19xx）
+  // 末尾「数字4桁＋英字(A-H,J-M ※Iは不使用)」: 下2桁=年（来年の下2桁まで→20xx／それより大きい→19xx）、英字=月
   // 自動入力した年式は床番の修正に追従する（手入力・履歴選択の年式は触らない）
   {
     const f1 = document.getElementById('inp-floor1');
@@ -2244,7 +2248,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
       let newVal = '';
       if(m){
         const yy = parseInt(m[2], 10);
-        newVal = String(yy <= 26 ? 2000 + yy : 1900 + yy);
+        newVal = String(yy <= (new Date().getFullYear() + 1) % 100 ? 2000 + yy : 1900 + yy);
       }
       if(newVal === cur) return;                 // 変化なし
       yearEl.value = newVal;
@@ -2295,6 +2299,7 @@ function updateHospitalSuggestions(){
   // 病院変更時：型番一覧をその病院のものに絞り直す
   const h = document.getElementById('inp-hospital').value;
   const cur = document.getElementById('inp-model').value;
+  if(h && cur && cur === qrModel) addHospModel(h, cur);
   renderModelOptions(h && cur && !modelsForHospital(h).includes(cur) ? '' : undefined);
 }
 
@@ -2715,7 +2720,7 @@ function handlePhotoSelect(evt){
   evt.target.value = ''; // 同じファイルを再選択できるように
 
   if(formPhotoIds.length >= MAX_PHOTOS){
-    showToast('⚠️ 写真は最大3枚まで','warn');
+    showToast(`⚠️ 写真は最大${MAX_PHOTOS}枚まで`,'warn');
     return;
   }
   showToast('🔄 写真を圧縮中...');
@@ -2811,6 +2816,8 @@ function editRecord(id){
   const r = st.records.find(x=>x.id===id);
   if(!r){ showToast('⚠️ 記録が見つかりません','err'); return; }
   editingId = id;
+  document.getElementById('floor2Note').style.display='none';
+  qrModel='';
   document.getElementById('inp-hospital').value = r.hospital||'';
   document.getElementById('inp-ward').value     = r.ward||'';
   document.getElementById('inp-room').value     = r.room||'';
@@ -2970,6 +2977,8 @@ function clearForm(fullClear){
   document.getElementById('inp-year').value='';
   document.getElementById('inp-floor1').value='';
   document.getElementById('inp-floor2').value='';
+  document.getElementById('floor2Note').style.display='none';
+  qrModel='';
   document.getElementById('inp-mattress').value='';
   formSideRails=['','','',''];
   renderSideRailSlots();
@@ -4608,7 +4617,7 @@ function deleteByHospital(){
 function parseRecordDate(str){
   // "2026/4/18" 等の日本語日付を Date に変換
   if(!str) return null;
-  const parts = str.replace(/年|月/g,'/').replace(/日/,'').split('/').map(s=>s.trim()).filter(Boolean);
+  const parts = str.replace(/年|月|-/g,'/').replace(/日/,'').split('/').map(s=>s.trim()).filter(Boolean);
   if(parts.length < 3) return null;
   const [y,m,d] = parts.map(Number);
   return new Date(y, m-1, d);
@@ -5675,8 +5684,12 @@ function roundKey(r){
   const n = s => (s==null?'':String(s)).trim();
   return [n(r.hospital), n(r.ward), n(r.room), n(r.bed)].join('\u0001');
 }
-// 記録の新しさ（date+time）。文字列比較でOK（ゼロ埋め前提）
-function roundStamp(r){ return (r.date||'') + ' ' + (r.time||''); }
+// 記録の新しさ（ミリ秒）。記録日時と最終編集日時の新しいほうを使う
+function stampMs(s){
+  const n = (String(s||'').match(/\d+/g)||[]).map(Number);
+  return n.length < 3 ? 0 : new Date(n[0], n[1]-1, n[2], n[3]||0, n[4]||0, n[5]||0).getTime();
+}
+function roundStamp(r){ return Math.max(stampMs((r.date||'') + ' ' + (r.time||'')), stampMs(r.updatedAt)); }
 
 // ① 書き出し：記録＋参照中の写真を1ファイルに（写真込み）
 function exportRoundFile(){
@@ -5844,6 +5857,45 @@ function qrToBedNo(raw){
   const i = s.toUpperCase().indexOf(QR_BED_MARK);
   return i >= 0 ? s.slice(i) : s;
 }
+// メーカーラベルのQR（例 00|A53121C         11209|177778|2|000|00048|…）を分解。違う形式なら null
+//   2番目の欄：末尾6桁＝2桁番号＋年2桁＋月2桁、その前が型番。月は A〜M（I なし）に置き換えて印字と同じ形にする
+const LABEL_MONTHS = 'ABCDEFGHJKLM';
+function parseMakerQr(raw){
+  const f = qrClean(raw).split('|');
+  if(f.length < 6) return null;
+  const m = f[1].match(/^([A-Z0-9][A-Z0-9\- ]*?)\s*([ \d]\d)(\d{2})(\d{2})$/i);
+  if(!m || f[1].length < 12) return null;
+  const mon = LABEL_MONTHS[parseInt(m[4],10)-1];
+  if(!mon) return null;
+  const code = f[1].slice(0,-6).trim().toUpperCase();
+  if(!code) return null;
+  const upper = code.padEnd(12,'-') + m[2].replace(' ','0') + m[3] + mon;
+  // 下段：7桁目は4〜5番目の欄のどれに当たるか未確定のため、5番目の欄の先頭を使う
+  const a = f[2].trim(), b = f[4].trim(), c = f[5].trim();
+  const lower = (/^\d+$/.test(a) && /^\d+$/.test(b) && /^\d+$/.test(c)) ? a + b[0] + ' ' + c : '';
+  // 実物3枚とも「2|000」のとき7桁目は0。それ以外の並びは未確認なので確認を促す
+  return {code, upper, lower, sure: f[3].trim()==='2' && b==='000'};
+}
+let qrModel = '';   // 病院を選ぶ前にQRで入れた型番（あとで病院を選んだときに消さないため）
+function applyMakerLabel(L){
+  const h = document.getElementById('inp-hospital').value;
+  const model = L.code;                        // ラベルの表示どおりに登録する
+  if(!st.models.includes(model)) st.models.push(model);
+  addHospModel(h, model);
+  persistState();
+  renderModelsEditor();
+  renderModelOptions(model);
+  qrModel = model;
+  const f1 = document.getElementById('inp-floor1'), f2 = document.getElementById('inp-floor2');
+  document.getElementById('inp-year').value = '';
+  f1.value = L.upper;
+  f1.dispatchEvent(new Event('blur'));          // 床番→年式の自動反映を発動
+  if(L.lower) f2.value = L.lower;
+  document.getElementById('floor2Note').style.display = (L.lower && !L.sure) ? 'block' : 'none';
+  f1.dispatchEvent(new Event('input'));         // 下書き保存・保存ボタン状態を通常経路で更新
+  if(navigator.vibrate) navigator.vibrate(30);
+  showToast('▣ ' + model + ' を入力しました');
+}
 function setQrMsg(t){ const el=document.getElementById('qrMsg'); if(el) el.textContent = t||''; }
 function qrDecode(imageData, both){
   if(typeof jsQR !== 'function') return null;
@@ -5928,6 +5980,8 @@ function closeQrScan(){
 }
 
 function applyQrResult(raw){
+  const L = parseMakerQr(raw);
+  if(L){ closeQrScan(); applyMakerLabel(L); return; }
   const T = QR_TARGETS[qrTarget] || QR_TARGETS.bed;
   const val = T.conv(raw);
   closeQrScan();
