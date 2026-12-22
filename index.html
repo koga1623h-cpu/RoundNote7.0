@@ -75,6 +75,23 @@ body{
 .fab-memo.has-todo .fab-dot{display:flex;}
 /* 記録画面では保存フッターを避けて上へ */
 body.footer-on .fab-memo{bottom:calc(74px + env(safe-area-inset-bottom));}
+/* 写真ボタン：入力画面の左端に常に表示 */
+.fab-photo{
+  position:fixed;left:14px;bottom:calc(74px + env(safe-area-inset-bottom));
+  width:54px;height:54px;border-radius:50%;z-index:96;
+  background:var(--accent);color:#fff;border:none;
+  box-shadow:0 3px 10px rgba(26,37,64,.32);
+  display:none;align-items:center;justify-content:center;cursor:pointer;opacity:.94;
+}
+body.footer-on .fab-photo{display:flex;}
+.fab-photo:active{transform:scale(.92);}
+.fab-photo svg{width:24px;height:24px;}
+.fab-photo .fab-cnt{
+  position:absolute;top:-4px;right:-6px;min-width:18px;height:18px;padding:0 5px;
+  background:var(--text);color:#fff;font-size:11px;font-weight:700;border-radius:9px;
+  display:none;align-items:center;justify-content:center;line-height:18px;
+}
+.fab-photo.has-photo .fab-cnt{display:flex;}
 /* スクロール中は控えめに */
 .fab-memo.dim{opacity:.4;transform:scale(.85);}
 .fab-memo.kb-hide{display:none;}
@@ -1562,6 +1579,12 @@ input[type=file]{display:none;}
   <span class="fab-dot" id="fabDot">0</span>
 </button>
 
+<!-- ===== 写真 FAB（入力画面の左端） ===== -->
+<button class="fab-photo" id="fabPhoto" type="button" onclick="takePhoto()" title="写真" aria-label="写真を撮る">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+  <span class="fab-cnt" id="fabPhotoCnt">0</span>
+</button>
+
 <!-- ===== メモ モーダル ===== -->
 <div class="memo-modal" id="memoModal">
   <div class="memo-back" onclick="closeMemo()"></div>
@@ -1738,7 +1761,7 @@ input[type=file]{display:none;}
     <p style="font-size:12px;color:var(--text);margin-bottom:10px;font-weight:500">すべての記録を削除します。元に戻せません。</p>
     <button class="btn btn-danger" onclick="clearAll()">全データを削除</button>
   </div>
-  <div class="app-version">RoundNote v2026.12.23e</div>
+  <div class="app-version">RoundNote v2026.12.23f</div>
 </div>
 
 <!-- 履歴ピッカーモーダル -->
@@ -2715,6 +2738,15 @@ function updateBulkToggleState(){
 // ═══════════════════════════════════════════════════════
 // PHOTO HANDLING - 自動圧縮＋安全保存
 // ═══════════════════════════════════════════════════════
+// 写真ボタン（左端・写真欄の「追加」共通）
+function takePhoto(){
+  if(formPhotoIds.length >= MAX_PHOTOS){
+    showToast(`⚠️ 写真は最大${MAX_PHOTOS}枚まで`,'warn');
+    return;
+  }
+  document.getElementById('photoInput').click();
+}
+
 function handlePhotoSelect(evt){
   const file = evt.target.files[0];
   if(!file){ return; }
@@ -2740,7 +2772,8 @@ function handlePhotoSelect(evt){
     }
     formPhotoIds.push(photoId);
     renderPhotoField();
-    showToast('✅ 写真を追加しました');
+    scheduleDraftSave();
+    showToast(`✅ 写真を追加しました（${formPhotoIds.length} / ${MAX_PHOTOS}枚）`);
   }).catch(err=>{
     console.error(err);
     showToast('⚠️ 写真の処理に失敗','err');
@@ -2778,6 +2811,8 @@ function renderPhotoField(){
   const wrap = document.getElementById('photoWrap');
   const count = document.getElementById('photoCount');
   count.textContent = `${formPhotoIds.length} / ${MAX_PHOTOS} 枚`;
+  document.getElementById('fabPhotoCnt').textContent = formPhotoIds.length;
+  document.getElementById('fabPhoto').classList.toggle('has-photo', formPhotoIds.length>0);
 
   const thumbs = formPhotoIds.map(id=>`
     <div class="photo-thumb" style="background-image:url('${photoStore[id]||''}')" onclick="openPhotoModal('${id}')">
@@ -2797,6 +2832,7 @@ function removeFormPhoto(id){
   formPhotoIds = formPhotoIds.filter(x=>x!==id);
   persistPhotos();
   renderPhotoField();
+  scheduleDraftSave();
   showToast('削除しました');
 }
 
