@@ -1738,7 +1738,7 @@ input[type=file]{display:none;}
     <p style="font-size:12px;color:var(--text);margin-bottom:10px;font-weight:500">すべての記録を削除します。元に戻せません。</p>
     <button class="btn btn-danger" onclick="clearAll()">全データを削除</button>
   </div>
-  <div class="app-version">RoundNote v2026.12.23d</div>
+  <div class="app-version">RoundNote v2026.12.23e</div>
 </div>
 
 <!-- 履歴ピッカーモーダル -->
@@ -1821,6 +1821,7 @@ input[type=file]{display:none;}
     <div class="qr-msg" id="qrMsg"></div>
   </div>
   <div class="qr-foot">
+    <button type="button" id="qrRetry" style="display:none;margin-bottom:8px" onclick="startQrCamera(true)">もう一度起動</button>
     <button type="button" onclick="document.getElementById('qrPhotoInput').click()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
       写真を撮って読む
@@ -5906,7 +5907,7 @@ function qrDecode(imageData, both){
   }catch(e){ return null; }
 }
 
-async function openQrScan(target){
+function openQrScan(target){
   qrTarget = QR_TARGETS[target] ? target : 'bed';
   const hint = document.getElementById('qrHint'); if(hint) hint.textContent = QR_TARGETS[qrTarget].label;
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -5917,34 +5918,79 @@ async function openQrScan(target){
     setQrMsg('この端末ではカメラ映像を使えません。下の「写真を撮って読む」を使ってください。');
     return;
   }
+  startQrCamera(false);
+}
+
+// カメラ起動。端末によっては許可・ズーム設定・再生のどれかが返事をしないまま止まるため、
+// どこも待ち続けない（映像が届いたら進む／一定時間で届かなければ軽い設定でやり直す→案内を出す）
+let qrSession = 0, qrWatch = 0;
+function qrShowRetry(on){ const b=document.getElementById('qrRetry'); if(b) b.style.display = on ? 'inline-block' : 'none'; }
+function qrStopStream(){
+  clearTimeout(qrTimer); qrTimer = 0; clearTimeout(qrWatch); qrWatch = 0;
+  if(qrStream){ try{ qrStream.getTracks().forEach(t=>t.stop()); }catch(e){} qrStream = null; }
+}
+function startQrCamera(simple){
+  qrStopStream();
+  const ses = ++qrSession;                       // 古い起動処理の結果を無視するための番号
+  const alive = ()=> ses === qrSession && document.getElementById('qrOverlay').classList.contains('show');
+  const v = document.getElementById('qrVideo');
+  v.srcObject = null;
+  qrHwZoom = false; qrTickNo = 0;
+  qrShowRetry(false);
   setQrMsg('カメラを起動中…');
-  try{
-    // 小さいQR（1cm程度）を離れた位置から読むため、出せる最大の解像度を要求する
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video:{facingMode:{ideal:'environment'}, width:{ideal:3840}, height:{ideal:2160}}, audio:false
-    });
-    if(!ov.classList.contains('show')){ stream.getTracks().forEach(t=>t.stop()); return; } // 起動中に閉じられた
-    qrStream = stream; qrHwZoom = false; qrTickNo = 0;
-    // 対応端末のみ：ピント連続調整＋カメラ側2倍ズーム
-    try{
-      const tr = stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
-      const caps = (tr && tr.getCapabilities) ? tr.getCapabilities() : null;
-      if(caps){
-        const adv = {};
-        if(Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) adv.focusMode = 'continuous';
-        if(caps.zoom && caps.zoom.max >= 2) adv.zoom = Math.max(2, caps.zoom.min||1);
-        if(Object.keys(adv).length){ await tr.applyConstraints({advanced:[adv]}); qrHwZoom = !!adv.zoom; }
-      }
-    }catch(e){ qrHwZoom = false; }
-    const v = document.getElementById('qrVideo');
-    v.classList.toggle('zoom2', !qrHwZoom);   // カメラ側でズームできない端末は表示を2倍に拡大
+  const fail = msg=>{ if(alive()){ setQrMsg(msg); qrShowRetry(true); } };
+  qrWatch = setTimeout(()=>fail('カメラの返事がありません。許可の確認が出ていれば「許可」を押してください。変わらないときは「もう一度起動」か、下の「写真を撮って読む」を使ってください。'), 7000);
+
+  const video = simple ? {facingMode:'environment'}
+                       : {facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1080}};
+  navigator.mediaDevices.getUserMedia({video, audio:false}).then(stream=>{
+    if(!alive()){ stream.getTracks().forEach(t=>t.stop()); return; }   // 起動中に閉じられた・やり直された
+    clearTimeout(qrWatch);
+    qrStream = stream;
+    let started = false;
+    const onFrame = ()=>{
+      if(started || !alive() || !v.videoWidth) return;
+      started = true;
+      clearTimeout(qrWatch); qrShowRetry(false); setQrMsg('');
+      qrTimer = setTimeout(qrTick, 200);
+      qrTuneCamera(stream, alive);               // ピント・ズームは映像が出てから（失敗しても読み取りは続く）
+    };
+    ['loadedmetadata','loadeddata','playing'].forEach(ev=>{ v['on'+ev] = onFrame; });
+    v.classList.add('zoom2');
+    v.muted = true;
     v.srcObject = stream;
-    try{ await v.play(); }catch(e){}
-    setQrMsg('');
-    qrTimer = setTimeout(qrTick, 200);
-  }catch(e){
-    setQrMsg('カメラを起動できませんでした。カメラの許可を確認するか、下の「写真を撮って読む」を使ってください。');
-  }
+    try{ const p = v.play(); if(p && p.catch) p.catch(()=>{}); }catch(e){}
+    qrWatch = setTimeout(()=>{
+      if(started || !alive()) return;
+      if(!simple) startQrCamera(true);
+      else fail('カメラの映像が届きません。「もう一度起動」か、下の「写真を撮って読む」を使ってください。');
+    }, 4000);
+  }).catch(e=>{
+    if(!alive()) return;
+    clearTimeout(qrWatch);
+    const n = (e && e.name) || '';
+    if(!simple && n !== 'NotAllowedError' && n !== 'SecurityError'){ startQrCamera(true); return; }
+    fail(n === 'NotAllowedError'
+      ? 'カメラが許可されていません。端末の設定でカメラを許可するか、下の「写真を撮って読む」を使ってください。'
+      : 'カメラを起動できませんでした。下の「写真を撮って読む」を使ってください。');
+  });
+}
+// 対応端末のみ：ピント連続調整＋カメラ側2倍ズーム
+function qrTuneCamera(stream, alive){
+  try{
+    const tr = stream.getVideoTracks()[0];
+    const caps = (tr && tr.getCapabilities) ? tr.getCapabilities() : null;
+    if(!caps) return;
+    const adv = {};
+    if(Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) adv.focusMode = 'continuous';
+    if(caps.zoom && caps.zoom.max >= 2) adv.zoom = Math.max(2, caps.zoom.min||1);
+    if(!Object.keys(adv).length) return;
+    tr.applyConstraints({advanced:[adv]}).then(()=>{
+      if(!alive() || !adv.zoom) return;
+      qrHwZoom = true;
+      document.getElementById('qrVideo').classList.remove('zoom2');
+    }).catch(()=>{});
+  }catch(e){}
 }
 
 // 解析範囲：ふだんは枠の位置（中央）を元の解像度のまま切り出す。3回に1回は広い範囲も見る。
@@ -5971,8 +6017,9 @@ function qrTick(){
 }
 
 function closeQrScan(){
-  clearTimeout(qrTimer); qrTimer = 0;
-  if(qrStream){ try{ qrStream.getTracks().forEach(t=>t.stop()); }catch(e){} qrStream = null; }
+  qrSession++;
+  qrStopStream();
+  qrShowRetry(false);
   const v = document.getElementById('qrVideo');
   if(v){ try{ v.pause(); }catch(e){} v.srcObject = null; v.classList.remove('zoom2'); }
   setQrMsg('');
